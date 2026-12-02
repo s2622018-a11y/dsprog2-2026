@@ -1,5 +1,5 @@
 from dataclasses import field
-
+import math
 import flet as ft
 
 
@@ -27,17 +27,62 @@ class ExtraActionButton(CalcButton):
 
 
 @ft.control
+class SciButton(CalcButton):
+    bgcolor: ft.Colors = ft.Colors.BLUE_GREY_800
+    color: ft.Colors = ft.Colors.WHITE
+
+
+@ft.control
 class CalcApp(ft.Container):
     def init(self):
         self.reset()
-        self.width = 350
+        self.width = 560
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
-        self.result = ft.Text(value="0", size=20, color=ft.Colors.WHITE)
-        self.content = ft.Column(
+        self.result = ft.Text(value="0", size=28, color=ft.Colors.WHITE)
+
+       
+        sci_panel = ft.Column(
+            expand=2,
             controls=[
-                ft.Row(controls=[self.result], alignment=ft.MainAxisAlignment.END),
+                ft.Row(
+                    controls=[
+                        SciButton(key="sin", content="sin", on_click=self.button_clicked),
+                        SciButton(key="cos", content="cos", on_click=self.button_clicked),
+                    ]
+                ),
+                ft.Row(
+                    controls=[
+                        SciButton(key="tan", content="tan", on_click=self.button_clicked),
+                        SciButton(key="√", content="√", on_click=self.button_clicked),
+                    ]
+                ),
+                ft.Row(
+                    controls=[
+                        SciButton(key="log", content="log", on_click=self.button_clicked),
+                        SciButton(key="ln", content="ln", on_click=self.button_clicked),
+                    ]
+                ),
+                ft.Row(
+                    controls=[
+                        SciButton(key="e", content="e", on_click=self.button_clicked),
+                        SciButton(key="π", content="π", on_click=self.button_clicked),
+                    ]
+                ),
+                ft.Row(
+                    controls=[
+                        SciButton(key="Γ", content="Γ", on_click=self.button_clicked),
+                        SciButton(key="erf", content="erf", on_click=self.button_clicked),
+                    ]
+                ),
+            ],
+        )
+
+        
+        normal_panel = ft.Column(
+            expand=4,
+            controls=[
                 ft.Row(
                     controls=[
                         ExtraActionButton(key="AC", content="AC", on_click=self.button_clicked),
@@ -77,6 +122,16 @@ class CalcApp(ft.Container):
                         ActionButton(key="=", content="=", on_click=self.button_clicked),
                     ]
                 ),
+            ],
+        )
+
+        self.content = ft.Column(
+            controls=[
+                ft.Row(controls=[self.result], alignment=ft.MainAxisAlignment.END),
+                ft.Row(
+                    controls=[sci_panel, normal_panel],
+                    vertical_alignment=ft.CrossAxisAlignment.START,
+                ),
             ]
         )
 
@@ -84,7 +139,6 @@ class CalcApp(ft.Container):
         data = e.control.content
         print(f"Button clicked with data = {data}")
         if self.result.value == "Error" or data == "AC":
-
             self.result.value = "0"
             self.reset()
 
@@ -94,6 +148,15 @@ class CalcApp(ft.Container):
                 self.new_operand = False
             else:
                 self.result.value = self.result.value + data
+
+        elif data in ("e", "π"):
+            const_val = math.e if data == "e" else math.pi
+            self.result.value = str(self.format_number(round(const_val, 12)))
+            self.new_operand = True
+
+        elif data in ("sin", "cos", "tan", "log", "ln", "√", "Γ", "erf"):
+            self.result.value = self.calculate_scientific(data, self.result.value)
+            self.new_operand = True
 
         elif data in ("+", "-", "*", "/"):
             self.result.value = self.calculate(
@@ -119,7 +182,6 @@ class CalcApp(ft.Container):
         elif data in ("+/-"):
             if float(self.result.value) > 0:
                 self.result.value = "-" + str(self.result.value)
-
             elif float(self.result.value) < 0:
                 self.result.value = str(
                     self.format_number(abs(float(self.result.value)))
@@ -127,14 +189,44 @@ class CalcApp(ft.Container):
 
         self.update()
 
+    def calculate_scientific(self, func_name: str, value_text: str):
+        try:
+            x = float(value_text)
+            if func_name == "sin":
+                res = math.sin(math.radians(x))
+            elif func_name == "cos":
+                res = math.cos(math.radians(x))
+            elif func_name == "tan":
+                if x % 180 == 90:
+                    return "Error"
+                res = math.tan(math.radians(x))
+            elif func_name == "log":
+                if x <= 0:
+                    return "Error"
+                res = math.log10(x)
+            elif func_name == "ln":
+                if x <= 0:
+                    return "Error"
+                res = math.log(x)
+            elif func_name == "√":
+                if x < 0:
+                    return "Error"
+                res = math.sqrt(x)
+            elif func_name == "Γ":
+                res = math.gamma(x)
+            elif func_name == "erf":
+                res = math.erf(x)
+            else:
+                return "Error"
 
+            if math.isnan(res) or math.isinf(res):
+                return "Error"
 
+            return str(self.format_number(round(res, 12)))
+        except (ValueError, OverflowError):
+            return "Error"
 
-
-
-    
     def format_number(self, num):
-
         if num % 1 == 0:
             return str(int(num))
         else:
@@ -160,10 +252,8 @@ class CalcApp(ft.Container):
 
 
 def main(page: ft.Page):
-    page.title = "Appleの電卓のパクリ"
-
+    page.title = "科学計算つき電卓"
     calc = CalcApp()
-
     page.add(calc)
 
 
